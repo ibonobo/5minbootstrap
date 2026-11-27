@@ -3,7 +3,7 @@
   become: true
   vars:
     sshd_port: 22
-    logwatch_email: indelible.bonobo+VPSlogs@gmail.com
+    logwatch_email: 'YOUR_EMAIL_FOR_LOGWATCH_REPORTS'
     deploy_username: deploy
     deploy_password: '$6$yMPg6QF873xCwxER$GLNuqi2WSrLaqgbdi124TyrisY3zEj3nlGSwC6O9cqrY0X8qFnCO7Ba8bVxC9JfRfkd/F.CKa5dWMfEgtd1LL0'
     # Crypted password, generate with 'openssl passwd -6 yourpassword'
