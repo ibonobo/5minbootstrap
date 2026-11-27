@@ -138,7 +138,7 @@
       state: present
       update_cache: true
     changed_when: false
-    when: ansible_pkg_mgr == 'apt'
+    when: ansible_facts['pkg_mgr'] == 'apt'
 
   - name: Install SASL modules for Postfix authentication
     ansible.builtin.apt:
@@ -206,7 +206,7 @@
       regexp: "^#?DNS="
       line: "DNS=2a01:4f8:cdc:123f::1 2a00:1098:2b::1"
       state: present
-    when: ipv4_check is failed and ansible_default_ipv4 is not defined
+    when: ipv4_check is failed and ansible_facts['default_ipv4'] is not defined
     notify: Restart systemd-resolved
 
   - name: Set fallback DNS in systemd-resolved (IPv6-only hosts)
@@ -215,14 +215,42 @@
       regexp: "^#?FallbackDNS="
       line: "FallbackDNS=2a00:1098:2c::1"
       state: present
-    when: ipv4_check is failed and ansible_default_ipv4 is not defined
+    when: ipv4_check is failed and ansible_facts['default_ipv4'] is not defined
     notify: Restart systemd-resolved
+
+  - name: Detect nftables
+    ansible.builtin.shell: command -v nft
+    register: nft_check
+    changed_when: false
+    failed_when: false
+    check_mode: false
+
+  - name: Detect iptables
+    ansible.builtin.shell: command -v iptables
+    register: iptables_check
+    changed_when: false
+    failed_when: false
+    check_mode: false
+
+  - name: Install nftables if no firewall backend is present
+    ansible.builtin.apt:
+      name: nftables
+      state: present
+    when: nft_check.rc != 0 and iptables_check.rc != 0
+
+  - name: Choose fail2ban ban action (nftables preferred, iptables if it is the only one)
+    ansible.builtin.set_fact:
+      f2b_use_iptables: "{{ nft_check.rc != 0 and iptables_check.rc == 0 }}"
 
   - name: Configure fail2ban sshd jail
     ansible.builtin.copy:
       dest: /etc/fail2ban/jail.local
       mode: '0644'
       content: |
+        [DEFAULT]
+        banaction = {{ 'iptables-multiport' if f2b_use_iptables else 'nftables' }}
+        banaction_allports = {{ 'iptables-allports' if f2b_use_iptables else 'nftables[type=allports]' }}
+
         [sshd]
         enabled = true
         port = {{ sshd_port }}
