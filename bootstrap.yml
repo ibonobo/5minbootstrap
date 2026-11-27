@@ -40,6 +40,15 @@
           password: "{{ deploy_password }}"
           update_password: always
 
+      - name: Copy .bash_aliases to deploy user home
+        ansible.builtin.copy:
+          src: ~/.bash_aliases
+          dest: /home/{{ deploy_username }}/.bash_aliases
+          mode: '0644'
+          owner: "{{ deploy_username }}"
+          group: "{{ deploy_username }}"
+
+      
       - name: Set deploy user's authorized key
         ansible.posix.authorized_key:
           user: "{{ deploy_username }}"
@@ -120,6 +129,26 @@
     ansible.builtin.command:
       cmd: debconf-set-selections /tmp/postfix_selections
     changed_when: false
+
+  - name: Create SASL password map for Mailgun relay
+    ansible.builtin.lineinfile:
+      dest: /etc/postfix/sasl_passwd
+      line: "mailgun.org {{ mailgun_smtp_password }}"
+      state: present
+      create: true
+      mode: '0600'
+    when: mailgun_smtp_password is defined
+
+  - name: Update SASL password hash map
+    ansible.builtin.command:
+      cmd: postmap /etc/postfix/sasl_passwd
+    changed_when: false
+    when: mailgun_smtp_password is defined
+
+  - name: Restart Postfix
+    ansible.builtin.service:
+      name: postfix
+      state: restarted
 
   - name: Install logwatch
     ansible.builtin.apt:
