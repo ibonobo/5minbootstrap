@@ -7,6 +7,7 @@
     deploy_username: deploy
     deploy_password: '$6$yMPg6QF873xCwxER$GLNuqi2WSrLaqgbdi124TyrisY3zEj3nlGSwC6O9cqrY0X8qFnCO7Ba8bVxC9JfRfkd/F.CKa5dWMfEgtd1LL0'
     # Crypted password, generate with 'openssl passwd -6 yourpassword'
+    mailgun_smtp_user: 'YOUR_MAILGUN_SMTP_LOGIN'
     mailgun_smtp_password: 'YOUR_MAILGUN_SMTP_PASSWORD'
     # Set this to your Mailgun SMTP password for relay authentication
 
@@ -139,20 +140,38 @@
     changed_when: false
     when: ansible_pkg_mgr == 'apt'
 
-  - name: Create SASL password map for Mailgun relay
-    ansible.builtin.lineinfile:
-      dest: /etc/postfix/sasl_passwd
-      line: "mailgun.org {{ mailgun_smtp_password }}"
+  - name: Install SASL modules for Postfix authentication
+    ansible.builtin.apt:
+      name: libsasl2-modules
       state: present
-      create: true
+
+  - name: Configure Postfix to relay through Mailgun
+    ansible.builtin.command:
+      cmd: "postconf -e '{{ item }}'"
+    loop:
+      - 'relayhost = [smtp.mailgun.org]:587'
+      - 'smtp_sasl_auth_enable = yes'
+      - 'smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd'
+      - 'smtp_sasl_security_options = noanonymous'
+      - 'smtp_tls_security_level = encrypt'
+      - 'smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt'
+    changed_when: false
+
+  - name: Create SASL password map for Mailgun relay
+    ansible.builtin.copy:
+      dest: /etc/postfix/sasl_passwd
+      content: "[smtp.mailgun.org]:587 {{ mailgun_smtp_user }}:{{ mailgun_smtp_password }}\n"
+      owner: root
+      group: root
       mode: '0600'
-    when: mailgun_smtp_password is defined
+    no_log: true
+    when: mailgun_smtp_user is defined and mailgun_smtp_password is defined
 
   - name: Update SASL password hash map
     ansible.builtin.command:
       cmd: postmap /etc/postfix/sasl_passwd
     changed_when: false
-    when: mailgun_smtp_password is defined
+    when: mailgun_smtp_user is defined and mailgun_smtp_password is defined
 
   - name: Restart Postfix
     ansible.builtin.service:
