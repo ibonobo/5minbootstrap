@@ -3,14 +3,12 @@
   become: true
   vars:
     sshd_port: 22
-    logwatch_email: indelible.bonobo+VPSsetup@gmail.com
+    logwatch_email: indelible.bonobo+VPSlogs@gmail.com
     deploy_username: deploy
     deploy_password: '$6$yMPg6QF873xCwxER$GLNuqi2WSrLaqgbdi124TyrisY3zEj3nlGSwC6O9cqrY0X8qFnCO7Ba8bVxC9JfRfkd/F.CKa5dWMfEgtd1LL0'
     # Crypted password, generate with 'openssl passwd -6 yourpassword'
-    mailgun_smtp_password: 'YOUR_MAILGUN_PASSWORD'
+    mailgun_smtp_password: 'YOUR_MAILGUN_SMTP_PASSWORD'
     # Set this to your Mailgun SMTP password for relay authentication
-    mailgun_smtp_username: 'YOUR_MAILGUN_LOGIN_EMAIL'
-    # Set this to the email address you configured in Mailgun's SMTP settings
 
   tasks:
   - name: Update APT package cache
@@ -52,7 +50,6 @@
           owner: "{{ deploy_username }}"
           group: "{{ deploy_username }}"
 
-      
       - name: Set deploy user's authorized key
         ansible.posix.authorized_key:
           user: "{{ deploy_username }}"
@@ -70,7 +67,7 @@
         ansible.builtin.lineinfile:
           dest: /etc/sudoers
           regexp: "{{ deploy_username }} ALL"
-          line: "{{ deploy_username }} ALL=(ALL) ALL"       # for no password - line: "{{ deploy_username }} ALL=(ALL) NOPASSWD:ALL"
+          line: "{{ deploy_username }} ALL=(ALL) ALL"       # line: "{{ deploy_username }} ALL=(ALL) NOPASSWD:ALL"
           state: present
           validate: '/usr/sbin/visudo -cf %s'
 
@@ -123,14 +120,6 @@
       regexp: "{{ ansible_facts['distribution'] }}-updates"
       state: absent
 
-  - name: Install Postfix (if not already installed)
-    ansible.builtin.apt:
-      name: postfix
-      state: present
-      update_cache: true
-    changed_when: false
-    when: ansible_pkg_mgr == 'apt'
-
   - name: Copy debconf selections so that Postfix can configure itself non-interactively
     ansible.builtin.copy:
       src: config/postfix_selections
@@ -142,18 +131,22 @@
       cmd: debconf-set-selections /tmp/postfix_selections
     changed_when: false
 
-   - name: Create SASL password map for Mailgun relay
-     ansible.builtin.lineinfile:
-       dest: /etc/postfix/sasl_passwd
+  - name: Install Postfix (if not already installed)
+    ansible.builtin.apt:
+      name: postfix
+      state: present
+      update_cache: true
+    changed_when: false
+    when: ansible_pkg_mgr == 'apt'
 
   - name: Create SASL password map for Mailgun relay
     ansible.builtin.lineinfile:
       dest: /etc/postfix/sasl_passwd
-      line: "mailgun.org {{ mailgun_smtp_username }} {{ mailgun_smtp_password }}"
+      line: "mailgun.org {{ mailgun_smtp_password }}"
       state: present
       create: true
       mode: '0600'
-    when: mailgun_smtp_username is defined and mailgun_smtp_password is defined
+    when: mailgun_smtp_password is defined
 
   - name: Update SASL password hash map
     ansible.builtin.command:
@@ -194,7 +187,7 @@
       regexp: "^#?DNS="
       line: "DNS=2a01:4f8:cdc:123f::1 2a00:1098:2b::1"
       state: present
-    when: ipv4_check is failed
+    when: ipv4_check is failed and ansible_default_ipv4 is not defined
     notify: Restart systemd-resolved
 
   - name: Set fallback DNS in systemd-resolved (IPv6-only hosts)
@@ -203,7 +196,7 @@
       regexp: "^#?FallbackDNS="
       line: "FallbackDNS=2a00:1098:2c::1"
       state: present
-    when: ipv4_check is failed
+    when: ipv4_check is failed and ansible_default_ipv4 is not defined
     notify: Restart systemd-resolved
 
   - name: Configure fail2ban sshd jail
