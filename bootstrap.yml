@@ -3,10 +3,12 @@
   become: true
   vars:
     sshd_port: 22
-    logwatch_email: indelible.bonobo@gmail.com
+    logwatch_email: indelible.bonobo+VPSsetup@gmail.com
     deploy_username: deploy
     deploy_password: '$6$yMPg6QF873xCwxER$GLNuqi2WSrLaqgbdi124TyrisY3zEj3nlGSwC6O9cqrY0X8qFnCO7Ba8bVxC9JfRfkd/F.CKa5dWMfEgtd1LL0'
     # Crypted password, generate with 'openssl passwd -6 yourpassword'
+    mailgun_smtp_password: 'YOUR_MAILGUN_PASSWORD'
+    # Set this to your Mailgun SMTP password for relay authentication
 
   tasks:
   - name: Update APT package cache
@@ -66,7 +68,7 @@
         ansible.builtin.lineinfile:
           dest: /etc/sudoers
           regexp: "{{ deploy_username }} ALL"
-          line: "{{ deploy_username }} ALL=(ALL) ALL"       # line: "{{ deploy_username }} ALL=(ALL) NOPASSWD:ALL"
+          line: "{{ deploy_username }} ALL=(ALL) ALL"       # for no password - line: "{{ deploy_username }} ALL=(ALL) NOPASSWD:ALL"
           state: present
           validate: '/usr/sbin/visudo -cf %s'
 
