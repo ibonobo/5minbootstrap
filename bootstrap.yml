@@ -123,6 +123,14 @@
       regexp: "{{ ansible_facts['distribution'] }}-updates"
       state: absent
 
+  - name: Install Postfix (if not already installed)
+    ansible.builtin.apt:
+      name: postfix
+      state: present
+      update_cache: true
+    changed_when: false
+    when: ansible_pkg_mgr == 'apt'
+
   - name: Copy debconf selections so that Postfix can configure itself non-interactively
     ansible.builtin.copy:
       src: config/postfix_selections
@@ -133,6 +141,10 @@
     ansible.builtin.command:
       cmd: debconf-set-selections /tmp/postfix_selections
     changed_when: false
+
+   - name: Create SASL password map for Mailgun relay
+     ansible.builtin.lineinfile:
+       dest: /etc/postfix/sasl_passwd
 
   - name: Create SASL password map for Mailgun relay
     ansible.builtin.lineinfile:
