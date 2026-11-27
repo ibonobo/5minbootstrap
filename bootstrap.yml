@@ -9,6 +9,8 @@
     # Crypted password, generate with 'openssl passwd -6 yourpassword'
     mailgun_smtp_password: 'YOUR_MAILGUN_PASSWORD'
     # Set this to your Mailgun SMTP password for relay authentication
+    mailgun_smtp_username: 'YOUR_MAILGUN_LOGIN_EMAIL'
+    # Set this to the email address you configured in Mailgun's SMTP settings
 
   tasks:
   - name: Update APT package cache
@@ -135,11 +137,11 @@
   - name: Create SASL password map for Mailgun relay
     ansible.builtin.lineinfile:
       dest: /etc/postfix/sasl_passwd
-      line: "mailgun.org {{ mailgun_smtp_password }}"
+      line: "mailgun.org {{ mailgun_smtp_username }} {{ mailgun_smtp_password }}"
       state: present
       create: true
       mode: '0600'
-    when: mailgun_smtp_password is defined
+    when: mailgun_smtp_username is defined and mailgun_smtp_password is defined
 
   - name: Update SASL password hash map
     ansible.builtin.command:
