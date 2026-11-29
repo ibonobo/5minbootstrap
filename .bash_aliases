@@ -1,6 +1,6 @@
 #Indelible Bonobo's ~/.bash_aliases, some from
 #http://ubuntuforums.org/showthread.php?t=1374947
-#don't forget sux; useradd native, adduser perl
+#don't forget sux; useradd uninative, adduser all
 alias reload='source $HOME/.bashrc'
 
 #fc-list lists all fonts; .ttf in /usr/share/fonts
