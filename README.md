@@ -1,70 +1,52 @@
 NOTE: consider using 'ansible-galaxy install geerlingguy.security' instead
 
-5minbootstrap
-=============
+# 5minbootstrap
 
 Bootstrap and secure your server in 5 minutes flat using Ansible on another Unix box you control, referred to as "yourmachine". On a minimal Debian install, you might have to run first  
+
 	yourmachine$ apt-get update && apt-get install git ansible nano sshpass
 
-A riff on these excellent posts:
+A riff on http://www.consumedconsumer.org/2014/08/how-to-quickly-set-up-your-vps.html
 
-http://plusbryan.com/my-first-5-minutes-on-a-server-or-essential-security-for-linux-servers  
-http://practicalops.com/my-first-5-minutes-on-a-server.html
-
-More details:
-http://www.consumedconsumer.org/2014/08/how-to-quickly-set-up-your-vps.html
-
-IB EDIT: changed .pub from fred;
-
-TL;DR
-=====
-
-## Step 1: Set the root password
+## [obvious] Step 1: Set the root password, Step 2: fetch recipe
 
 Run:
 
     yourmachine$ ssh root@server
 
-Enter the initial root password from your hosting provider, then run:
+Enter the initial root password from your hosting provider, then run (this is the only thing you might want to run on the remote server, but you don't really need to as the password is already given to you and the playbook will also update):
 
 	root@server# passwd
 	root@server# apt-get update && apt-get upgrade
-  
-
-## Step 2: Fetch the bootstrap recipe
 
 [https://github.com/ibonobo/5minbootstrap/](https://github.com/ibonobo/5minbootstrap/)
 
     yourmachine ~$ git clone https://github.com/ibonobo/5minbootstrap.git
 	yourmachine ~$ cd 5minbootstrap
-
+(the above is quite obvious and may be skipped especially if you're not doing this for the first time)
 
 ## Step 3: Edit hosts.ini
 
-Ansible needs to know about the servers you want to manage.  There is
-no fancy central database, just a text file with a list of
+Ansible needs to know about the servers you want to manage.  There is no fancy central database, just a text file with a list of
 servers.  Oh, it's called an "inventory file."
 
-Edit the `hosts.ini` that came with the repository.  Replace
-`127.0.0.1` with your IP address, and `:2222` with your SSH port.
+Edit the `hosts.ini` that came with the repository.  Replace `127.0.0.1` with your IP address, and `:2222` with your SSH port.
 
     [newservers]
 	127.0.0.1:2222
-	
+I have added here the settings for an outside SMTP (email) server so that your logs can get emailed to you. I use Mailgun as it provides 3000 monthly emails on its free tier, but you may change that to anything else you want.
 
 ## Step 4: Update the SSH public key.
 
     yourmachine ~/5minbootstrap$ cp ~/.ssh/id_dsa.pub ./ibonobo.pub
 
-For simplicity I provided my public key in the repo.  Unless you want
-to grant me login access to your server, you probably want to change
+For simplicity I provided my public key in the repo.  Unless you want to grant me login access to your server, you probably want to change
 that. :-)
 
 
 ## Step 5: Modify the playbook variables.
 
-You don't want the original author to get your logs, so modify the email accordingly as well as the password > bootstrap.yml
-also, if Ubuntu it deletes stable (so that only security remain) but if Debian it should be also security only so modify to remove the rest or comment out 
+Modify the email accordingly as well as the passwords > bootstrap.yml
 
 
 ## Step 6: Run the playbook
@@ -78,7 +60,7 @@ IB note: On a minimal Debian install I get this error.
 	"Using a SSH password instead of a key is not possible because Host Key checking is enabled and sshpass does not support this.  Please add this host's fingerprint to your known_hosts file to manage this host."  
 To get key:  
 	$ ssh-keyscan -t rsa server_ip >> ~/.ssh/known_hosts
-That finally got the ball rolling, but the it hang at update, so when first logging in and changing password, an update+upg may be necessary.
+That finally got the ball rolling, but then it hang at update, so when first logging in and changing password, an update+upg may be necessary.
 	
 ## Step 7: Go get a cup of coffee because you're DONE.
 
